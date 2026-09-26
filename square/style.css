@@ -468,6 +468,16 @@ textarea#rect-textarea {
   cursor: not-allowed;
 }
 
+.view-help {
+  margin-top: 8px;
+  color: var(--soft-ink);
+  font-size: 0.75rem;
+  line-height: 1.65;
+}
+.view-help summary { cursor: pointer; }
+.view-help p { margin: 8px 0; }
+[hidden] { display: none !important; }
+
 #level-description {
   color: var(--soft-ink);
   font-size: 0.69rem;

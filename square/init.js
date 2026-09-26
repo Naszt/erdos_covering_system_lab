@@ -27,7 +27,7 @@ async function init(){
   } else {
     // 显示游戏页面，隐藏选关页面
     if (levelSelectPage) levelSelectPage.style.display = 'none';
-    if (gamePage) gamePage.style.display = 'flex';
+    if (gamePage) gamePage.style.display = 'grid';
   }
 
   // 以下是原有的游戏初始化逻辑

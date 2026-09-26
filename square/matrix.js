@@ -10,13 +10,13 @@ function drawMatrixGrid() {
   if (!matrixCtx) return;
 
   const w = CELL_SIZE, h = CELL_SIZE;
-  matrixCtx.clearRect(0, 0, matrixCanvas.width, matrixCanvas.height);
+  matrixCtx.clearRect(0, 0, gridSize * CELL_SIZE, gridSize * CELL_SIZE);
 
   for (let m = 0; m < gridSize; m++) {
     for (let n = 0; n < gridSize; n++) {
       const x = n * w, y = m * h;
       const count = getRectCount(n, m);
-      const isSelected = (currentShape.n === n && currentShape.m === m);
+      const isSelected = currentShape?.n === n && currentShape?.m === m;
       const disabled = isRectangleDisabled(n, m);
 
       // 色相表示矩形类型，颜色浓度表示该形状已使用的次数。
@@ -48,8 +48,8 @@ function drawMatrixGrid() {
 
       // 边框颜色与左侧一致
       matrixCtx.strokeStyle = getRectBorderColor(n, m);
-      matrixCtx.lineWidth = 1.5;
-      matrixCtx.strokeRect(x+0.5, y+0.5, w-1, h-1);
+      matrixCtx.lineWidth = 1 / canvasDensity();
+      matrixCtx.strokeRect(snapGrid(x), snapGrid(y), w-1/canvasDensity(), h-1/canvasDensity());
 
       if(isSelected && !disabled) {
         matrixCtx.strokeStyle = '#111111';
@@ -60,7 +60,7 @@ function drawMatrixGrid() {
       // 显示次数数字（如果未被禁用）
       if(count > 0 && !disabled) {
         matrixCtx.font = 'bold 12px "Segoe UI", monospace';
-        matrixCtx.fillStyle = count >= 3 ? '#ffffff' : '#111111';
+        matrixCtx.fillStyle = '#253a43';
         matrixCtx.textAlign = 'center';
         matrixCtx.textBaseline = 'middle';
         matrixCtx.fillText(count.toString(), x + w/2, y + h/2);
@@ -75,8 +75,10 @@ function drawMatrixGrid() {
  */
 function resizeMatrixCanvas() {
   const width = gridSize * CELL_SIZE, height = gridSize * CELL_SIZE;
-  matrixCanvas.width = width; 
-  matrixCanvas.height = height;
+  const density = canvasDensity();
+  matrixCanvas.width = Math.round(width * density);
+  matrixCanvas.height = Math.round(height * density);
+  matrixCtx.setTransform(density, 0, 0, density, 0, 0);
   matrixCanvas.style.width = width + 'px'; 
   matrixCanvas.style.height = height + 'px';
   drawMatrixGrid();
@@ -136,8 +138,8 @@ function refreshMatrixGrid() {
  */
 function onMatrixClick(e) {
   const rect = matrixCanvas.getBoundingClientRect();
-  const scaleX = matrixCanvas.width / rect.width;
-  const scaleY = matrixCanvas.height / rect.height;
+  const scaleX = gridSize * CELL_SIZE / rect.width;
+  const scaleY = gridSize * CELL_SIZE / rect.height;
   const mouseX = (e.clientX - rect.left) * scaleX;
   const mouseY = (e.clientY - rect.top) * scaleY;
   
@@ -155,8 +157,8 @@ function onMatrixClick(e) {
       // 暂时保持当前形状不变
       return;
     }
-    // 允许选中形状
-    currentShape = {
+    // 再次点击同一类型可退出放置模式，包括合法的 (0,0)。
+    currentShape = currentShape?.n === col && currentShape?.m === row ? null : {
       n: col,
       m: row,
       w: getRectWidth(col),

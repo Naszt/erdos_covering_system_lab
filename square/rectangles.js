@@ -49,7 +49,7 @@ function addRectangle(n, m, x, y, autoSelect = true){
   updateCount();
   drawAll();
   
-  // 不清空 currentShape，允许连续放置相同形状
+  // 事件层在成功放置后退出工具模式。
   refreshMatrixGrid();
   return 1;
 }
@@ -106,7 +106,6 @@ function clearAll(){
   drawAll(); 
   refreshMatrixGrid();
   
-  // 重置当前形状为默认值
-  currentShape = { n:0, m:0, w:getRectWidth(0), h:getRectHeight(0) };
+  currentShape = null;
   drawMatrixGrid();
 }

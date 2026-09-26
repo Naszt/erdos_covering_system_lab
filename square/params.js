@@ -10,7 +10,7 @@ function reinitWithNewParams(){
   rectangles = []; 
   selectedId = null; 
   isDragging = false;
-  currentShape = { n:0, m:0, w:getRectWidth(0), h:getRectHeight(0) };
+  currentShape = null;
   viewport = {x:0, y:0, scale:1};
   nextId = 0;
   

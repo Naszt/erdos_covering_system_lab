@@ -29,17 +29,16 @@
     if (!Number.isInteger(baseA) || !Number.isInteger(baseB) || baseA < 2 || baseB < 2) {
       throw new PrefixRectangleError('矩形底数必须是大于 1 的整数');
     }
-    if (baseA === baseB) {
-      throw new PrefixRectangleError('两个矩形坐标使用相同叉数时无法仅凭算式区分树身份');
-    }
+    const ast = options?.ast || await Syntax.parse(source);
+    const rectangles = [];
 
-    const ast = await Syntax.parse(source);
-    const rectangles = new Map();
-
-    function axisFor(arity) {
-      if (arity === baseA) return 'x';
-      if (arity === baseB) return 'y';
-      throw new PrefixRectangleError(`算式含 ${arity} 叉树，但当前矩形坐标是 ${baseA} 叉与 ${baseB} 叉`);
+    function axisFor(node) {
+      const identity = node.axis || String(node.arity);
+      const xAxis = String(baseA);
+      const yAxis = baseA === baseB ? `${baseB}@2` : String(baseB);
+      if (identity === xAxis && node.arity === baseA) return 'x';
+      if (identity === yAxis && node.arity === baseB) return 'y';
+      throw new PrefixRectangleError(`坐标轴 ${identity} 不在当前平面内（横轴 ${xAxis}，纵轴 ${yAxis}）；请调整 a、b 或选取二维表达式`);
     }
 
     function emit(context) {
@@ -47,9 +46,9 @@
       const m = context.y.length;
       const x = pathCoordinate(context.x, baseA);
       const y = pathCoordinate(context.y, baseB);
-      const key = `${n}:${m}:${x}:${y}`;
-      rectangles.set(key, { n, m, x, y });
-      if (rectangles.size > maximumRectangles) {
+      // Preserve repeated source terms so overlap counts agree with coordinate input.
+      rectangles.push({ n, m, x, y });
+      if (rectangles.length > maximumRectangles) {
         throw new PrefixRectangleError(`展开超过 ${maximumRectangles} 个矩形，请降低递归深度`);
       }
     }
@@ -67,7 +66,7 @@
         throw new PrefixRectangleError('递归箭头必须位于递归树的最后一个分支');
       }
 
-      const axis = axisFor(node.arity);
+      const axis = axisFor(node);
       const used = recursionCounts.get(node.id) || 0;
       node.children.forEach((child, branch) => {
         const nextContext = {
@@ -86,7 +85,7 @@
     }
 
     visit(ast, { x: [], y: [] }, new Map());
-    return Array.from(rectangles.values());
+    return rectangles;
   }
 
   return { PrefixRectangleError, convert };

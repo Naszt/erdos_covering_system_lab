@@ -26,7 +26,7 @@ function drawFineGrid(){
   // 计算垂直网格线级别（基数BASE_B）
   let hLevel = 0;
   if(viewHeight > 0){
-    const maxLinesInView = 100;
+    const maxLinesInView = 40;
     let temp = 1;
     while(temp * viewHeight <= maxLinesInView && hLevel < 12){
       hLevel++;
@@ -41,7 +41,7 @@ function drawFineGrid(){
   // 计算水平网格线级别（基数BASE_A）
   let vLevel = 0;
   if(viewWidth > 0){
-    const maxLinesInView = 100;
+    const maxLinesInView = 40;
     let temp = 1;
     while(temp * viewWidth <= maxLinesInView && vLevel < 16){
       vLevel++;
@@ -56,7 +56,7 @@ function drawFineGrid(){
   const H = BASE_B**hLevel, V = BASE_A**vLevel;
   
   ctx.save();
-  ctx.lineWidth = 0.5;
+  ctx.lineWidth = 1 / canvasDensity();
   
   // 绘制垂直网格线（y方向，基数3）
   const logicalYStart = viewport.y, logicalYEnd = viewport.y + viewHeight;
@@ -74,10 +74,10 @@ function drawFineGrid(){
     let alpha = 0.03 + (v / hLevel) * 0.22;
     alpha *= Math.min(1, viewport.scale / 2);
     
-    ctx.strokeStyle = 'rgba(0,0,0,' + alpha + ')';
+    ctx.strokeStyle = 'rgba(49,88,105,' + alpha + ')';
     ctx.beginPath();
-    ctx.moveTo(0, Math.round(cy) + 0.5);
-    ctx.lineTo(500, Math.round(cy) + 0.5);
+    ctx.moveTo(0, snapGrid(cy));
+    ctx.lineTo(500, snapGrid(cy));
     ctx.stroke();
   }
   
@@ -97,10 +97,10 @@ function drawFineGrid(){
     let alpha = 0.03 + (v / vLevel) * 0.22;
     alpha *= Math.min(1, viewport.scale / 2);
     
-    ctx.strokeStyle = 'rgba(0,0,0,' + alpha + ')';
+    ctx.strokeStyle = 'rgba(49,88,105,' + alpha + ')';
     ctx.beginPath();
-    ctx.moveTo(Math.round(cx) + 0.5, 0);
-    ctx.lineTo(Math.round(cx) + 0.5, 500);
+    ctx.moveTo(snapGrid(cx), 0);
+    ctx.lineTo(snapGrid(cx), 500);
     ctx.stroke();
   }
   
@@ -249,7 +249,7 @@ function updateAxisLabels(){
 }
 
 /**
- * 绘制单个矩形
+ * 绘制单个矩形的边界（覆盖填充由 drawAll 统一先绘制）
  * @param {Object} r - 矩形对象
  * @param {boolean} isSelected - 是否被选中
  */
@@ -261,34 +261,6 @@ function drawRect(r, isSelected){
   const bottomRight = logicalToCanvas(x + wLog, y);
   const canvasW = bottomRight.x - topLeft.x, canvasH = bottomRight.y - topLeft.y;
   
-  // 每种 (n,m) 使用稳定的低饱和颜色；透明填充保留重叠关系。
-  ctx.fillStyle = getRectColor(n, m, isSelected ? 0.28 : 0.17);
-  ctx.fillRect(topLeft.x, topLeft.y, canvasW, canvasH);
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(topLeft.x, topLeft.y, canvasW, canvasH);
-  ctx.clip();
-  ctx.strokeStyle = getRectColor(n, m, isSelected ? 0.68 : 0.36);
-  ctx.lineWidth = 0.65;
-  const spacing = 7 + ((n + m) % 3) * 2;
-  if((n + m) % 2 === 0){
-    for(let offset = -canvasH; offset < canvasW; offset += spacing){
-      ctx.beginPath();
-      ctx.moveTo(topLeft.x + offset, topLeft.y + canvasH);
-      ctx.lineTo(topLeft.x + offset + canvasH, topLeft.y);
-      ctx.stroke();
-    }
-  } else {
-    for(let offset = 0; offset < canvasW + canvasH; offset += spacing){
-      ctx.beginPath();
-      ctx.moveTo(topLeft.x + offset, topLeft.y);
-      ctx.lineTo(topLeft.x + offset - canvasH, topLeft.y + canvasH);
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
-
   ctx.save();
   ctx.strokeStyle = getRectBorderColor(n, m);
   ctx.lineWidth = isSelected ? 2.1 : 1.35;
@@ -317,8 +289,25 @@ function drawRect(r, isSelected){
  * 绘制所有内容（主绘制函数）
  */
 function drawAll(){
+  const density = canvasDensity();
+  const pixels = Math.round(500 * density);
+  if (canvas.width !== pixels || canvas.height !== pixels) {
+    canvas.width = pixels;
+    canvas.height = pixels;
+  }
+  ctx.setTransform(density, 0, 0, density, 0, 0);
   // 清空画布
   ctx.clearRect(0, 0, 500, 500);
+
+  // 每个剩余类贡献相同浅青色：同样的覆盖次数始终呈现相同深浅，
+  // 不受类型颜色、绘制顺序或选中状态影响。先填充，再画所有边界。
+  ctx.fillStyle = 'rgba(45, 116, 125, 0.18)';
+  rectangles.forEach(r => {
+    const topLeft = logicalToCanvas(r.x, r.y + getRectHeight(r.m));
+    ctx.fillRect(topLeft.x, topLeft.y,
+      getRectWidth(r.n) * viewport.scale * 500,
+      getRectHeight(r.m) * viewport.scale * 500);
+  });
   
   // 绘制精细网格
   drawFineGrid();

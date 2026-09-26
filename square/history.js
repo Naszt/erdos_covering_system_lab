@@ -16,6 +16,7 @@ function setParseMessage(message, error = false){
   if(!element) return;
   element.textContent = message;
   element.classList.toggle('error', error);
+  element.hidden = !error;
 }
 
 function switchTextareaToRectangleMode(){

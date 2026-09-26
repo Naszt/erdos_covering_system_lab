@@ -16,6 +16,7 @@ $compat = Join-Path $PSScriptRoot 'compat'
   -sEXPORT_ES6=1 `
   -sENVIRONMENT=web `
   -sALLOW_MEMORY_GROWTH=1 `
+  -sDISABLE_EXCEPTION_CATCHING=0 `
   -sFILESYSTEM=0 `
   -sSINGLE_FILE=1 `
   -sASSERTIONS=0 `

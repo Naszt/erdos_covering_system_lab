@@ -198,7 +198,7 @@ function switchLevel(levelId) {
   selectedId = null;
   isDragging = false;
   nextId = 0;
-  currentShape = { n:0, m:0, w:getRectWidth(0), h:getRectHeight(0) };
+  currentShape = null;
   viewport = {x:0, y:0, scale:1};
 
   // 重绘所有内容

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>矩形覆盖 · Covering System</title>
   <!-- 外部CSS文件 -->
-  <link rel="stylesheet" href="square/style.css?v=20260828f">
+  <link rel="stylesheet" href="square/style.css?v=20260906b">
   <style>
     /* 选关页面样式 */
     #level-select-page {
@@ -174,7 +174,7 @@
       <div class="textarea-wrap">
         <textarea id="rect-textarea" placeholder="输入树形覆盖算式，或坐标编码 (xrev+a^n)(yrev+b^m)"></textarea>
         <div class="expression-tools">
-          <span id="rect-parse-message" role="status" aria-live="polite">支持与树形覆盖相同的前缀表达式。</span>
+          <span id="rect-parse-message" role="status" aria-live="polite" hidden></span>
           <label>递归展开 <input id="prefix-recursion-depth" type="number" min="1" max="20" value="6"></label>
         </div>
       </div>
@@ -185,9 +185,13 @@
           <button class="act" id="clear">Clear</button>
           <button class="act" id="del">[D]elete</button>
         </div>
-        <div class="action-row">
-          <button class="act" id="usage">使用说明</button>
-        </div>
+        <details class="view-help">
+          <summary>说明</summary>
+          <p>选择右侧类型后，在左侧放置一次即退出放置模式。0,0 是整个矩形。点空白或按 Esc 取消选择。</p>
+          <p>重复点击交叠区域可轮选矩形；拖动移动，D 删除。填色深浅表示覆盖次数，边框颜色表示类型。</p>
+          <p>两轴同为 2 时，横轴用 2，纵轴用 *2（也可写 2@2 或 {}^{*}{}2）。星号是轴标记，不是乘号。</p>
+          <p>Ctrl/Shift 加拖动平移，滚轮缩放。箭头只按设置次数预览展开，不表示完成了有限收尾证明。</p>
+        </details>
       </div>
     </div>
   </div>
@@ -207,19 +211,19 @@
     square/events.js   - 鼠标、键盘、滚动条等事件处理
     square/init.js    - 应用程序初始化、DOMContentLoaded入口
   -->
-  <script src="tree/cpp-parser.js?v=20260828c"></script>
-  <script src="square/prefix.js?v=20260828g"></script>
-  <script src="square/core.js?v=20260828f"></script>
-  <script src="square/levels.js?v=20260828f"></script>
+  <script src="tree/cpp-parser.js?v=20260906b"></script>
+  <script src="square/prefix.js?v=20260906b"></script>
+  <script src="square/core.js?v=20260906b"></script>
+  <script src="square/levels.js?v=20260906a"></script>
   <script src="square/encoding.js?v=20260828f"></script>
-  <script src="square/drawing.js?v=20260828f"></script>
-  <script src="square/matrix.js?v=20260828f"></script>
+  <script src="square/drawing.js?v=20260906b"></script>
+  <script src="square/matrix.js?v=20260906b"></script>
   <script src="square/coverage.js?v=20260828f"></script>
-  <script src="square/history.js?v=20260828g"></script>
-  <script src="square/rectangles.js?v=20260828f"></script>
-  <script src="square/params.js?v=20260828f"></script>
-  <script src="square/events.js?v=20260828f"></script>
-  <script src="square/init.js?v=20260828g"></script>
+  <script src="square/history.js?v=20260906b"></script>
+  <script src="square/rectangles.js?v=20260906b"></script>
+  <script src="square/params.js?v=20260906a"></script>
+  <script src="square/events.js?v=20260906b"></script>
+  <script src="square/init.js?v=20260906a"></script>
   
   <!-- 页面内注释：应用功能包括：
      1. 支持底数a和b的动态调整（2-10）

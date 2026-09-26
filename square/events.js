@@ -7,7 +7,7 @@
  */
 canvas.addEventListener('mousedown', e => {
   let r = canvas.getBoundingClientRect();
-  let s = canvas.width / r.width;
+  let s = 500 / r.width;
   let x = (e.clientX - r.left) * s;
   let y = (e.clientY - r.top) * s;
   
@@ -32,8 +32,7 @@ canvas.addEventListener('mousedown', e => {
   
   // 如果点击在画布外，取消选择
   if(x < 0 || x > 500 || y < 0 || y > 500){
-    selectedId = null;
-    drawAll();
+    clearSelections();
     return;
   }
   
@@ -48,8 +47,8 @@ canvas.addEventListener('mousedown', e => {
     return; 
   }
   
-  // 如果有选中的形状（非默认形状）
-  let hasButtonSelected = currentShape && !(currentShape.n === 0 && currentShape.m === 0);
+  // 放置模式与矩形类型分离：(0,0) 同样可以放置。
+  let hasButtonSelected = currentShape !== null;
   
   if(hasButtonSelected){
     let {n, m, w: hw, h: hh} = currentShape;
@@ -66,6 +65,11 @@ canvas.addEventListener('mousedown', e => {
     
     // 添加矩形并进入拖拽模式
     if(addRectangle(n, m, gridX, gridY, true)){
+      currentShape = null;
+      // 放置一次后退出工具模式；新矩形仍可继续拖动、选中和删除。
+      hadSelectionBeforeClick = false;
+      clickedInSelectedAtDown = false;
+      drawMatrixGrid();
       isDragging = true;
       let newRect = rectangles.find(r => r.id === selectedId);
       if(newRect){ 
@@ -115,23 +119,7 @@ canvas.addEventListener('mousedown', e => {
       e.preventDefault();
     } else {
       // 点击空白处：取消选择
-      selectedId = null; 
-      drawAll();
-      
-      if(!currentShape) return;
-      let {n, m, w: hw, h: hh} = currentShape;
-      if(n === 0 && m === 0) return;
-      
-      // 在空白处添加新矩形
-      let lp = canvasToLogical(x, y);
-      let stepsX = Math.pow(BASE_A, n), stepsY = Math.pow(BASE_B, m);
-      let gridX = Math.floor(lp.x * stepsX) / stepsX;
-      let gridY = Math.floor(lp.y * stepsY) / stepsY;
-      
-      gridX = Math.max(0, Math.min(1 - hw, gridX));
-      gridY = Math.max(0, Math.min(1 - hh, gridY));
-      
-      addRectangle(n, m, gridX, gridY, true);
+      clearSelections();
     }
   }
 });
@@ -169,7 +157,7 @@ document.addEventListener('mousemove', e => {
   
   e.preventDefault();
   let r = canvas.getBoundingClientRect();
-  let s = canvas.width / r.width;
+  let s = 500 / r.width;
   let x = (e.clientX - r.left) * s;
   let y = (e.clientY - r.top) * s;
   
@@ -199,9 +187,9 @@ document.addEventListener('mousemove', e => {
  */
 document.addEventListener('mouseup', () => {
   // 处理点击选中矩形的循环选择
-  if(!hasMoved && downPos && selectedId !== null && hadSelectionBeforeClick && clickedInSelectedAtDown){
+  if(!currentShape && !hasMoved && downPos && selectedId !== null && hadSelectionBeforeClick && clickedInSelectedAtDown){
     let r = canvas.getBoundingClientRect();
-    let s = canvas.width / r.width;
+    let s = 500 / r.width;
     let x = (downPos.x - r.left) * s;
     let y = (downPos.y - r.top) * s;
     
@@ -238,8 +226,9 @@ canvas.addEventListener('wheel', e => {
   e.preventDefault();
   
   const zoomSpeed = 0.1;
-  const mouseX = e.clientX - canvas.getBoundingClientRect().left;
-  const mouseY = e.clientY - canvas.getBoundingClientRect().top;
+  const bounds = canvas.getBoundingClientRect();
+  const mouseX = (e.clientX - bounds.left) * 500 / bounds.width;
+  const mouseY = (e.clientY - bounds.top) * 500 / bounds.height;
   
   // 缩放前的逻辑坐标
   const logicalBefore = canvasToLogical(mouseX, mouseY);
@@ -267,12 +256,17 @@ canvas.addEventListener('wheel', e => {
  * 防止画布默认拖拽行为
  */
 canvas.addEventListener('dragstart', e => e.preventDefault());
+window.addEventListener('resize', () => { drawAll(); refreshMatrixGrid(); });
 
 /**
  * 键盘事件处理
  */
 window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
+  if(k === 'escape') {
+    clearSelections();
+    return;
+  }
   
   // D键：删除选中的矩形
   if(k === 'd' && selectedId !== null){ 
@@ -309,9 +303,6 @@ document.getElementById('del').addEventListener('click', deleteSelected);
 /**
  * 使用说明按钮事件
  */
-document.getElementById('usage').addEventListener('click', () => {
-  window.open('https://github.com/Naszt/covering_system/blob/main/USAGE_GUIDE.md', '_blank');
-});
 
 /**
  * 增加网格大小按钮事件
@@ -482,7 +473,6 @@ document.addEventListener('mousedown', e => {
   }
   // 如果点击目标不是主画布，取消选择
   if (e.target !== canvas && e.target !== matrixCanvas) {
-    selectedId = null;
-    drawAll();
+    clearSelections();
   }
 });

@@ -13,6 +13,7 @@ const mimeTypes = {
   '.mjs': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.pdf': 'application/pdf',
   '.wasm': 'application/wasm',
   '.png': 'image/png',
   '.ico': 'image/x-icon'
@@ -59,4 +60,3 @@ http.createServer((request, response) => {
   console.log(`Covering System: http://127.0.0.1:${port}/`);
   console.log('浏览器中的 WebAssembly 由 covering.hpp 直接编译。');
 });
-

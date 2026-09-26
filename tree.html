@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="树形覆盖：覆盖系统前缀表达式的交互树。">
   <title>树形覆盖 · Covering System</title>
-  <link rel="stylesheet" href="tree/style.css?v=20260828g">
+  <link rel="stylesheet" href="tree/style.css?v=20260911a">
 </head>
 <body>
   <header class="topbar">
@@ -24,16 +24,18 @@
           <h1 id="page-title">树形覆盖</h1>
         </div>
         <div class="title-actions">
+          <button id="load-construction" class="quiet-button" type="button">40 构造</button>
+          <label class="quiet-button file-button">导入 .nrec<input id="construction-file" type="file" accept=".nrec,.txt" hidden></label>
           <button id="reset-layout" class="quiet-button" type="button">复位布局</button>
           <button id="settings-toggle" class="quiet-button" type="button" aria-expanded="false" aria-controls="settings-panel">设置</button>
         </div>
       </div>
 
       <section id="settings-panel" class="settings-panel" aria-label="树形覆盖设置" hidden>
-        <label>节点大小 <input type="range" min="8" max="22" step="1" value="12" data-setting="nodeRadius"><output>12</output></label>
-        <label>层间距 <input type="range" min="56" max="160" step="2" value="92" data-setting="levelGap"><output>92</output></label>
-        <label>分支间距 <input type="range" min="8" max="64" step="1" value="18" data-setting="treeGap"><output>18</output></label>
-        <label>树间距 <input type="range" min="24" max="120" step="2" value="54" data-setting="sumGap"><output>54</output></label>
+        <label>黑点半径 <input type="range" min="2" max="10" step="1" value="4" data-setting="nodeRadius"><output>4</output></label>
+        <label>层间距 <input type="range" min="40" max="160" step="2" value="56" data-setting="levelGap"><output>56</output></label>
+        <label>分支间距 <input type="range" min="8" max="64" step="1" value="12" data-setting="treeGap"><output>12</output></label>
+        <label>树间距 <input type="range" min="24" max="120" step="2" value="36" data-setting="sumGap"><output>36</output></label>
         <label>横向活动 <input type="range" min="16" max="90" step="2" value="40" data-setting="maxNudge"><output>40</output></label>
         <label>纵向浮动 <input type="range" min="0" max="24" step="1" value="10" data-setting="verticalFlex"><output>10</output></label>
         <label>回弹程度 <input type="range" min="0" max="100" step="5" value="60" data-setting="elasticity"><output>60</output></label>
@@ -44,18 +46,44 @@
         <label for="expression">表达式</label>
         <div class="expression-row">
           <textarea id="expression" rows="2" spellcheck="false">5^\uparrow(1,2^\uparrow,3^\uparrow,0)+7^\uparrow(1,2^\uparrow,3^\uparrow,5^\uparrow\_3,5^\uparrow\_32^\uparrow,5^\uparrow\_33^\uparrow)</textarea>
-          <button class="render-button" type="submit">绘制</button>
+          <button class="render-button" type="submit">解析并验证</button>
         </div>
         <div class="input-meta">
-          <p id="parse-message" role="status" aria-live="polite">0 是白色叶子，1 是黑色叶子，↑ 表示递归分支。</p>
+          <p id="parse-message" role="status" aria-live="polite"></p>
         </div>
       </form>
+
+      <section id="construction-panel" class="construction-panel" hidden aria-label="构造树">
+        <div class="construction-toolbar">
+          <label>定位根节点 <select id="construction-root"></select></label>
+          <label>缩放 <input id="construction-zoom" type="range" min="20" max="150" step="5" value="100"><output id="construction-zoom-value">100%</output></label>
+          <button id="construction-home" class="quiet-button" type="button">回到起点</button>
+          <a id="construction-svg" class="quiet-button" download="construction-trees.svg" href="#">导出树 SVG</a>
+          <button id="construction-close" class="quiet-button" type="button">返回表达式</button>
+        </div>
+        <p id="construction-status" role="status"></p>
+        <details class="view-help"><summary>记号与源式</summary>
+          <p>所有树在同一画布中，按根素数排列；导航只移动视口，不替换或折叠子树。可拖动根和分支，设置中可调间距与回弹。</p>
+          <p>同素数写在同一组，能提取的共同有限前缀合在一个根下。黑点为 1，无圆圈的空端为 0，×k 为连续空支；连续 x 写成 *n（普通分支和复制分支相同），不与空支混淆。</p>
+          <p>▲ 为 2↑，◆ 为 3↑(1,2↑) 的基本递归叶符号；构造前端原文不带显式输入的 3↑ 用 ◇ 区分。上标保留素数幂前缀，例如 ▲³ 为 8↑。小符号仍有至少 12 px 半径的点击区。简单乘积在叶端连写，其他分叉照常保留。</p>
+          <p>c 标记仍有实际分叉。输入口 ↖i 复制外层父节点第 i 支；↖(d)i 向上数 d 个分叉节点再取第 i 支；37:i 则取画布中 37 根的第 i 支。全部从 0 编号。来源树也在画布中，不是需要展开的隐藏定义。</p>
+          <p>连续复制口可合写为 ↖0…9，仍占十个有序位置。c ×m 是 m 个连续分支的共同模板；下方区间保留它们占用的位置，输入口中的 j 取 0 到 m−1。5^2 标记保留 25↑ 的前缀，仍是五叉。</p>
+          <p>导出包含画布之外的全部树。当前大构造的展开量仍很大，导出并不意味着已经达到单页可读的打印密度；这里也没有运行完整覆盖证明。</p>
+          <pre id="construction-source"></pre>
+          <pre id="construction-note"></pre>
+        </details>
+        <details id="construction-map-help" class="view-help">
+          <summary>Nielsen 的填洞关系图</summary>
+          <p>按论文第 664 页末图转绘，表示填洞路线，不是语法树或验证结果。点击素数可定位到下面画布的对应根。</p>
+          <div id="construction-map"></div>
+        </details>
+      </section>
 
       <section class="proof-panel" aria-labelledby="proof-title">
         <div class="proof-heading">
           <div>
-            <p class="kicker">Proof replay · covering.hpp</p>
-            <h2 id="proof-title">证明回放</h2>
+            <p class="kicker">Formal workbench · covering.hpp</p>
+            <h2 id="proof-title">形式化证明器</h2>
           </div>
           <div class="proof-controls" aria-label="证明播放控制">
             <button id="proof-previous" class="quiet-button" type="button" disabled>上一步</button>
@@ -63,13 +91,147 @@
             <button id="proof-next" class="quiet-button" type="button" disabled>下一步</button>
           </div>
         </div>
-        <div id="proof-timeline" class="proof-timeline" role="list" aria-label="形式化推导步骤"></div>
-        <div class="proof-current">
-          <span id="proof-rule" class="proof-rule">等待 C++ 轨迹</span>
-          <code id="proof-equation">绘制表达式后生成可重放的 plus 步骤。</code>
-          <button id="proof-detail-toggle" class="quiet-button" type="button" aria-expanded="false" aria-controls="proof-detail" hidden>查看内部等式</button>
+
+        <div class="formal-toolbar">
+          <div class="segmented-control" aria-label="证明模式">
+            <button type="button" data-workbench-mode="auto" aria-pressed="true">自动证明</button>
+            <button type="button" data-workbench-mode="manual" aria-pressed="false">手动证明</button>
+          </div>
+          <div id="automatic-strategies" class="segmented-control" aria-label="自动证明策略">
+            <button type="button" data-proof-track="plus" aria-pressed="true">plus · 累计覆盖</button>
+            <button type="button" data-proof-track="sub" aria-pressed="false">sub · 维护空缺</button>
+          </div>
+          <label class="finite-exit-toggle">
+            <input id="finite-exit" type="checkbox">
+            <span>有限退出解释</span>
+          </label>
         </div>
-        <pre id="proof-detail" class="proof-detail" hidden><code></code></pre>
+
+        <div id="verifier-summary" class="verifier-summary" aria-label="形式化检查结果">
+          <div><span>并集归约</span><strong id="summary-plus">等待</strong></div>
+          <div><span>空缺归约</span><strong id="summary-sub">等待</strong></div>
+          <div><span>模互异</span><strong id="summary-distinct">等待</strong></div>
+          <div><span>有限退出覆盖</span><strong id="summary-finite">等待</strong></div>
+        </div>
+
+        <div id="automatic-workbench">
+          <div id="proof-timeline" class="proof-timeline" role="list" aria-label="形式化推导步骤"></div>
+          <div class="proof-current">
+            <span id="proof-rule" class="proof-rule">等待 C++ 轨迹</span>
+            <code id="proof-equation">解析表达式后生成可重放的 plus / sub 步骤。</code>
+            <button id="proof-detail-toggle" class="quiet-button" type="button" aria-expanded="false" aria-controls="proof-detail" hidden>查看内部等式</button>
+          </div>
+          <pre id="proof-detail" class="proof-detail" hidden><code></code></pre>
+        </div>
+
+        <div id="manual-workbench" class="manual-workbench" hidden>
+          <div class="manual-state">
+            <span id="manual-state-label" class="proof-rule">U =</span>
+            <code id="manual-expression">0</code>
+          </div>
+          <div>
+            <p class="manual-label">选择原式中的一项</p>
+            <div id="manual-terms" class="manual-terms" role="listbox" aria-label="可选项"></div>
+          </div>
+          <div class="manual-actions" aria-label="手动形式化操作">
+            <button id="manual-plus" type="button">并入 U</button>
+            <button id="manual-sub" type="button">从 R 扣除</button>
+            <button id="manual-complement" type="button">转为补集</button>
+            <button id="manual-unfold" type="button">展开箭头一层</button>
+            <button id="manual-simplify" type="button">规范化</button>
+            <button id="manual-undo" class="quiet-button" type="button" disabled>撤销</button>
+            <button id="manual-reset" class="quiet-button" type="button">重置</button>
+          </div>
+          <div id="manual-history" class="manual-history" role="list" aria-label="手动推导历史"></div>
+        </div>
+
+        <details id="audit-details" class="audit-details">
+          <summary>查看深度族与反例证书</summary>
+          <p id="audit-message"></p>
+          <div class="audit-table-wrap">
+            <table class="audit-table">
+              <thead><tr><th>族</th><th>深度锥</th><th>来源路径</th></tr></thead>
+              <tbody id="audit-cones"></tbody>
+            </table>
+          </div>
+        </details>
+
+        <details id="full-verifier" class="full-verifier">
+          <summary>打开完整形式化验证入口</summary>
+          <div class="full-verifier-grid">
+            <label>命令
+              <select id="formal-command">
+                <optgroup label="表达式与有限模型">
+                  <option value="verify-expression">验证递归表达式</option>
+                  <option value="proof-expression">输出 plus / sub 全轨迹</option>
+                  <option value="ring">整环剩余类</option>
+                  <option value="free">自由满叉树</option>
+                  <option value="box">有限 Box / MDD</option>
+                  <option value="suggest-box">有限 Box 建议器</option>
+                </optgroup>
+                <optgroup label="40 / 42 / 43 / 44 证书">
+                  <option value="construction" selected>完整构造证书</option>
+                  <option value="support">packed 深度支撑</option>
+                  <option value="support-reference">MDD 参考支撑</option>
+                  <option value="exact">x 充分义务</option>
+                  <option value="exact-sub">精确剩余空缺</option>
+                  <option value="cover-exact">精确覆盖</option>
+                  <option value="placement-mass">位置质量</option>
+                  <option value="obligations-exact">代表元义务</option>
+                  <option value="contexts">x 上下文统计</option>
+                  <option value="stats">构造统计</option>
+                  <option value="packed">packed 统计</option>
+                  <option value="macro">宏证书</option>
+                  <option value="upgrade44">44 相对置换证书</option>
+                </optgroup>
+                <optgroup label="建议与搜索">
+                  <option value="diagnose-x">诊断裸 x</option>
+                  <option value="solve-x">求解裸 x</option>
+                  <option value="place">块位置搜索</option>
+                  <option value="place-point">采样位置搜索</option>
+                  <option value="assign">整套同步平移</option>
+                  <option value="construct-context">构造上下文代表元</option>
+                  <option value="construct-reps">构造代表元</option>
+                  <option value="solve-reps">求解代表元</option>
+                </optgroup>
+                <optgroup label="可信边界">
+                  <option value="lean">导出 Lean 证书</option>
+                  <option value="self-test">运行 C++ 全部自测</option>
+                </optgroup>
+              </select>
+            </label>
+            <label id="formal-id-field">构造
+              <select id="formal-id">
+                <option value="40">40</option>
+                <option value="42">42</option>
+                <option value="43">43</option>
+                <option value="44" selected>44</option>
+              </select>
+            </label>
+            <label id="formal-block-field" hidden>块名
+              <input id="formal-block" type="text" placeholder="例如 O33_125">
+            </label>
+            <label id="formal-first-field" hidden><span>参数 1</span>
+              <input id="formal-first" type="number" min="0" value="0">
+            </label>
+            <label id="formal-second-field" hidden><span>参数 2</span>
+              <input id="formal-second" type="number" min="0" value="0">
+            </label>
+            <label id="formal-third-field" hidden><span>参数 3</span>
+              <input id="formal-third" type="number" min="0" value="0">
+            </label>
+          </div>
+          <label id="formal-input-field" class="formal-input-field" hidden>输入
+            <textarea id="formal-input" rows="5" spellcheck="false"></textarea>
+          </label>
+          <div class="formal-run-row">
+            <button id="formal-run" type="button">运行验证</button>
+            <button id="formal-cancel" class="quiet-button" type="button" disabled>停止</button>
+            <button id="formal-download" class="quiet-button" type="button" hidden>下载 Lean 文件</button>
+            <span id="formal-run-status" role="status" aria-live="polite">高级内核按需载入，不影响普通树形交互。</span>
+          </div>
+          <pre id="formal-output" class="formal-output" tabindex="0">选择命令后运行；所有内置构造与证书均来自原形式化目录。</pre>
+        </details>
         <p id="proof-status" class="proof-status" role="status" aria-live="polite"></p>
       </section>
     </section>
@@ -79,18 +241,27 @@
         <svg id="tree-canvas" role="tree" aria-label="可拖动的前缀表达式树"></svg>
       </div>
       <div class="canvas-caption">
+        <details class="view-help">
+          <summary>说明</summary>
         <div class="legend" aria-label="图例">
-          <span><i class="leaf-sample white"></i>0</span>
+          <span>空端点 0 / ×k 连续空支</span>
+          <span>▲ 2↑ / ◆ 3↑ / *n 连续 x</span>
           <span><i class="leaf-sample black"></i>1</span>
           <span><i class="arrow-sample">→</i>递归</span>
           <span><i class="sum-sample">+</i>相加</span>
         </div>
-        <p>拖动根节点时位移会沿连线逐层传递；同层节点始终保持全局顺序与间距，不同树之间也不会交叉。</p>
+          <p>根节点可拖动整棵树；子节点小范围移动，不交换顺序。黑点外也有点击区域。</p>
+          <p>*2、2@2、{}^{*}{}2 表示同一条带标记的二叉轴，与普通 2 独立；星号不是乘号。标记根节点与该层分支使用同一颜色。</p>
+        </details>
       </div>
     </section>
   </main>
 
-  <script src="tree/cpp-parser.js?v=20260828c"></script>
-  <script src="tree/app.js?v=20260828k"></script>
+  <script src="tree/cpp-parser.js?v=20260906b"></script>
+  <script src="tree/construction.js?v=20260911a"></script>
+  <script src="tree/construction-layout.js?v=20260911a"></script>
+  <script src="tree/nielsen-map.js?v=20260911a"></script>
+  <script src="tree/display.js?v=20260911a"></script>
+  <script src="tree/app.js?v=20260911a"></script>
 </body>
 </html>

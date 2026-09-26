@@ -14,7 +14,15 @@ let nextId = 0;      // 用于生成唯一ID的计数器
 let selectedId = null;  // 当前选中的矩形ID
 let isDragging = false;  // 是否正在拖拽矩形
 let dragOffset = {x:0, y:0}; // 拖拽时的偏移量
-let currentShape = {n:0, m:0, w:1, h:1}; // 当前选中的待添加形状
+let currentShape = null; // null 表示未选择；(0,0) 是合法的 1×1 整域矩形
+
+function clearSelections() {
+  selectedId = null;
+  currentShape = null;
+  isDragging = false;
+  drawAll();
+  drawMatrixGrid();
+}
 
 // 鼠标交互状态变量
 let clickSuppressed=false, downPos=null, hasMoved=false;
@@ -48,6 +56,9 @@ const scrollbarTrackHorizontal = document.querySelector('.scrollbar-track-horizo
 const scrollbarTrackVertical = document.querySelector('.scrollbar-track-vertical');
 const matrixCanvas = document.getElementById('matrixCanvas');
 let matrixCtx = matrixCanvas.getContext('2d');
+
+function canvasDensity() { return Math.max(1, Math.min(3, window.devicePixelRatio || 1)); }
+function snapGrid(value) { const ratio = canvasDensity(); return (Math.round(value * ratio) + 0.5) / ratio; }
 
 // ======================= 辅助函数 =======================
 
@@ -113,9 +124,9 @@ function getRectCount(n,m) {
  */
 function getCountColor(count, n, m) {
   if(count === 0) return getRectColor(n, m, 0.035);
-  if(count === 1) return getRectColor(n, m, 0.18);
-  if(count === 2) return getRectColor(n, m, 0.36);
-  return getRectColor(n, m, 0.62);
+  if(count === 1) return getRectColor(n, m, 0.12);
+  if(count === 2) return getRectColor(n, m, 0.20);
+  return getRectColor(n, m, 0.28);
 }
 
 /**
